@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Finance App (Zero-Knowledge)</title>
+    <style>
+        body { font-family: 'Sarabun', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1, h2, h3 { color: #2c3e50; }
+        .panel { display: none; }
+        .panel.active { display: block; }
+        input, select, button { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; font-family: 'Sarabun', sans-serif; font-size: 16px; }
+        button { background: #3498db; color: white; border: none; cursor: pointer; font-weight: bold; transition: background 0.3s; }
+        button:hover { background: #2980b9; }
+        .btn-danger { background: #e74c3c; }
+        .btn-danger:hover { background: #c0392b; }
+        .btn-success { background: #2ecc71; }
+        .btn-success:hover { background: #27ae60; }
+        .alert { padding: 15px; margin-bottom: 20px; border-radius: 5px; display: none; }
+        .alert.success { background: #d4edda; color: #155724; display: block; }
+        .alert.error { background: #f8d7da; color: #721c24; display: block; }
+        .row { display: flex; gap: 10px; }
+        .col { flex: 1; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f8f9fa; }
+        .income { color: #27ae60; font-weight: bold; }
+        .expense { color: #e74c3c; font-weight: bold; }
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 12px; font-size: 12px; background: #e1e1e1; }
+        .shield-icon { font-size: 40px; text-align: center; display: block; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="shield-icon">🛡️</div>
+    <h1 style="text-align: center; margin-top:0;">Titan Secure Finance</h1>
+    <p style="text-align: center; color: #7f8c8d; font-size: 14px;">ระบบจะสร้างตู้เซฟ 1 ไฟล์ ต่อ 1 ผู้ใช้ เข้ารหัสด้วยรหัสผ่านของคุณ<br>แม้แต่เจ้าของเซิร์ฟเวอร์ก็อ่านข้อมูลของคุณไม่ได้ (Zero-Knowledge)</p>
+
+    <div id="alertBox" class="alert"></div>
+
+    <!-- Login / Register Panel -->
+    <div id="authPanel" class="panel active">
+        <div class="row">
+            <div class="col" style="border-right: 1px solid #ddd; padding-right: 20px;">
+                <h2>เข้าสู่ระบบ (Login)</h2>
+                <input type="email" id="loginEmail" placeholder="อีเมล">
+                <input type="password" id="loginPassword" placeholder="รหัสผ่าน (กุญแจไขตู้เซฟ)">
+                <button onclick="login()">🔓 ปลดล็อกตู้เซฟ</button>
+            </div>
+            <div class="col" style="padding-left: 20px;">
+                <h2>สมัครสมาชิก (Register)</h2>
+                <input type="email" id="regEmail" placeholder="อีเมล (ใช้สร้างชื่อไฟล์ตู้เซฟ)">
+                <input type="password" id="regPassword" placeholder="รหัสผ่าน (ห้ามลืมเด็ดขาด!)">
+                <input type="text" id="regName" placeholder="ชื่อ-นามสกุล">
+                <input type="tel" id="regPhone" placeholder="เบอร์โทรศัพท์">
+                <input type="text" id="regAddress" placeholder="ที่อยู่">
+                <button class="btn-success" onclick="register()">✅ สมัครสมาชิกและสร้างตู้เซฟ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Panel -->
+    <div id="dashboardPanel" class="panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+            <div>
+                <h3 style="margin: 0;" id="userGreeting">ยินดีต้อนรับ</h3>
+                <small id="userDetails" style="color: #666;"></small>
+            </div>
+            <button class="btn-danger" style="width: auto; padding: 8px 15px;" onclick="logout()">🔒 ล็อกตู้เซฟ (ออกจากระบบ)</button>
+        </div>
+
+        <div class="row">
+            <div class="col" style="flex: 1;">
+                <div style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #eee;">
+                    <h3 style="margin-top: 0;">➕ บันทึกรายการใหม่</h3>
+                    <select id="txnType">
+                        <option value="expense">รายจ่าย</option>
+                        <option value="income">รายรับ</option>
+                    </select>
+                    <input type="text" id="txnCategory" placeholder="หมวดหมู่ (เช่น อาหาร, เงินเดือน)">
+                    <input type="number" id="txnAmount" placeholder="จำนวนเงิน (บาท)">
+                    <input type="text" id="txnNote" placeholder="บันทึกย่อ (เช่น กินข้าวที่สยาม)">
+                    <button class="btn-success" onclick="addTransaction()">💾 เข้ารหัสและบันทึก</button>
+                </div>
+            </div>
+            
+            <div class="col" style="flex: 2;">
+                <div style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #eee; height: 100%;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <h3 style="margin-top: 0;">ประวัติรายการ (ถอดรหัสแล้ว)</h3>
+                        <button style="width: auto; padding: 5px 10px; font-size: 12px;" onclick="loadTransactions()">🔄 รีเฟรช</button>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>วันที่</th>
+                                <th>หมวดหมู่</th>
+                                <th>จำนวนเงิน</th>
+                                <th>หมายเหตุ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="txnTableBody">
+                            <tr><td colspan="4" style="text-align: center; color: #888;">กำลังโหลด...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ตัวแปรเก็บข้อมูลชั่วคราวในหน่วยความจำ (หน้าเว็บ)
+    let currentUser = { email: '', password: '' };
+
+    function showAlert(msg, isSuccess = true) {
+        const box = document.getElementById('alertBox');
+        box.className = `alert ${isSuccess ? 'success' : 'error'}`;
+        box.innerText = msg;
+        setTimeout(() => { box.style.display = 'none'; }, 5000);
+    }
+
+    async function register() {
+        const email = document.getElementById('regEmail').value;
+        const password = document.getElementById('regPassword').value;
+        const full_name = document.getElementById('regName').value;
+        const phone = document.getElementById('regPhone').value;
+        const address = document.getElementById('regAddress').value;
+
+        if(!email || !password || !full_name) return showAlert('กรุณากรอกอีเมล รหัสผ่าน และชื่อ', false);
+
+        const res = await fetch('/api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password, full_name, phone, address })
+        });
+        const data = await res.json();
+        
+        showAlert(data.message, res.ok);
+        if(res.ok) {
+            document.getElementById('loginEmail').value = email;
+            document.getElementById('loginPassword').value = password;
+        }
+    }
+
+    async function login() {
+        const email = document.getElementById('loginEmail').value;
+        const password = document.getElementById('loginPassword').value;
+
+        if(!email || !password) return showAlert('กรุณากรอกอีเมลและรหัสผ่าน', false);
+
+        const res = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        
+        if(res.ok) {
+            currentUser = { email, password }; // เก็บกุญแจไว้ในหน่วยความจำหน้าเว็บเพื่อใช้ดึงข้อมูล
+            document.getElementById('authPanel').classList.remove('active');
+            document.getElementById('dashboardPanel').classList.add('active');
+            
+            document.getElementById('userGreeting').innerText = `สวัสดีคุณ ${data.profile.full_name}`;
+            document.getElementById('userDetails').innerText = `📞 ${data.profile.phone} | 🏠 ${data.profile.address}`;
+            
+            showAlert(data.message, true);
+            loadTransactions();
+        } else {
+            showAlert(data.message, false);
+        }
+    }
+
+    function logout() {
+        currentUser = { email: '', password: '' };
+        document.getElementById('dashboardPanel').classList.remove('active');
+        document.getElementById('authPanel').classList.add('active');
+        document.getElementById('loginPassword').value = '';
+        showAlert('ล็อกตู้เซฟและออกจากระบบแล้ว', true);
+    }
+
+    async function addTransaction() {
+        const type = document.getElementById('txnType').value;
+        const category = document.getElementById('txnCategory').value;
+        const amount = document.getElementById('txnAmount').value;
+        const note = document.getElementById('txnNote').value;
+
+        if(!category || !amount) return showAlert('กรุณากรอกหมวดหมู่และจำนวนเงิน', false);
+
+        const res = await fetch('/api/transactions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                email: currentUser.email, 
+                password: currentUser.password, // ต้องส่งรหัสไปทุกครั้งเพื่อปลดล็อกเซฟชั่วคราว
+                type, category, amount, note 
+            })
+        });
+        const data = await res.json();
+        
+        if(res.ok) {
+            showAlert(data.message, true);
+            document.getElementById('txnCategory').value = '';
+            document.getElementById('txnAmount').value = '';
+            document.getElementById('txnNote').value = '';
+            loadTransactions();
+        } else {
+            showAlert(data.message, false);
+            if(res.status === 401) logout();
+        }
+    }
+
+    async function loadTransactions() {
+        if(!currentUser.email) return;
+
+        const res = await fetch(`/api/transactions?email=${encodeURIComponent(currentUser.email)}&password=${encodeURIComponent(currentUser.password)}`);
+        
+        if(res.status === 401) {
+            showAlert('รหัสผ่านหมดอายุ หรือตู้เซฟถูกล็อก', false);
+            logout();
+            return;
+        }
+
+        const txns = await res.json();
+        const tbody = document.getElementById('txnTableBody');
+        tbody.innerHTML = '';
+
+        if(txns.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #888;">ยังไม่มีรายการ</td></tr>';
+            return;
+        }
+
+        txns.forEach(t => {
+            const amountClass = t.type === 'income' ? 'income' : 'expense';
+            const amountPrefix = t.type === 'income' ? '+' : '-';
+            
+            // Format datetime a bit nicer
+            const dateStr = new Date(t.date).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' });
+
+            tbody.innerHTML += `
+                <tr>
+                    <td style="font-size: 13px; color: #666;">${dateStr}</td>
+                    <td><span class="badge">${t.category}</span></td>
+                    <td class="${amountClass}">${amountPrefix}${Number(t.amount).toLocaleString()} ฿</td>
+                    <td style="font-size: 14px;">${t.note}</td>
+                </tr>
+            `;
+        });
+    }
+</script>
+
+</body>
+</html>
